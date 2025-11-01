@@ -1,4 +1,4 @@
-// backend/app.js - FIXED VERSION
+// backend/app.js - COMPLETE FIXED VERSION
 
 const express = require("express");
 const app = express();
@@ -15,6 +15,49 @@ if (process.env.NODE_ENV !== "PRODUCTION") {
 }
 
 // ----------------------------------------------------
+// 🔒 CORS Configuration - UPDATED FOR BOTH FRONTENDS
+const allowedOrigins = [
+  "https://mz-aromas-kromaapps.netlify.app",
+  "https://mz-aromas-frontend.vercel.app",
+  "http://localhost:5173",
+  "http://localhost:3000",
+];
+
+const corsOptions = {
+  origin: function (origin, callback) {
+    // Allow requests with no origin (like mobile apps, Postman, curl)
+    if (!origin) return callback(null, true);
+
+    if (allowedOrigins.indexOf(origin) !== -1) {
+      callback(null, true);
+    } else {
+      callback(new Error("Not allowed by CORS"));
+    }
+  },
+  credentials: true, // Important: Allow cookies and authentication headers
+  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"],
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+    "X-Requested-With",
+    "Accept",
+    "Origin",
+    "Access-Control-Request-Method",
+    "Access-Control-Request-Headers",
+  ],
+  exposedHeaders: ["set-cookie", "Set-Cookie"],
+  preflightContinue: false,
+  optionsSuccessStatus: 204,
+  maxAge: 86400, // 24 hours - cache preflight requests
+};
+
+// Apply CORS before any routes
+app.use(cors(corsOptions));
+
+// Handle preflight requests explicitly
+app.options("*", cors(corsOptions));
+
+// ----------------------------------------------------
 // 🧩 Middleware Configuration
 app.use(express.json({ limit: "50mb" }));
 app.use(cookieParser());
@@ -22,20 +65,31 @@ app.use(bodyParser.urlencoded({ extended: true, limit: "50mb" }));
 app.use(fileUpload());
 
 // ----------------------------------------------------
-// 🔒 CORS Configuration - YE BILKUL SAHI HAI
-const corsOptions = {
-  origin: process.env.FRONTEND_URL || "http://localhost:5173",
-  credentials: true, // Important: Allow cookies
-  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
-  exposedHeaders: ["set-cookie"],
-  optionsSuccessStatus: 200,
-};
+// 🔧 Additional Security Headers
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
 
-app.use(cors(corsOptions));
+  if (allowedOrigins.includes(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+  }
 
-// Handle preflight requests for all routes
-app.options("/", cors(corsOptions));
+  res.setHeader("Access-Control-Allow-Credentials", "true");
+  res.setHeader(
+    "Access-Control-Allow-Methods",
+    "GET, POST, PUT, DELETE, PATCH, OPTIONS"
+  );
+  res.setHeader(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization, X-Requested-With, Accept, Origin"
+  );
+
+  // Handle preflight
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+
+  next();
+});
 
 // ----------------------------------------------------
 // 🛣️ Route Imports
@@ -63,7 +117,7 @@ app.get("/", (req, res) => {
     message: "MZ Aromas API is running perfectly! 🚀",
     version: "1.0.0",
     environment: process.env.NODE_ENV || "DEVELOPMENT",
-    frontend: process.env.FRONTEND_URL || "http://localhost:5173",
+    allowedOrigins: allowedOrigins,
     timestamp: new Date().toISOString(),
     endpoints: {
       health: "/api/v1/health",
@@ -85,7 +139,7 @@ app.get("/api/v1/health", (req, res) => {
     message: "Backend is working perfectly! 🚀",
     timestamp: new Date().toISOString(),
     cors: "enabled",
-    frontend: process.env.FRONTEND_URL || "http://localhost:5173",
+    allowedOrigins: allowedOrigins,
   });
 });
 
