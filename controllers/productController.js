@@ -18,26 +18,51 @@ exports.createProduct = catchAsyncErrors(async (req, res, next) => {
 
   const imagesLinks = [];
 
+  // Upload images to Cloudinary with safer error handling and logging
   for (let i = 0; i < images.length; i++) {
-    const result = await cloudinary.v2.uploader.upload(images[i], {
-      folder: "products",
-    });
+    try {
+      // Log length to help debug very large payloads
+      console.log(
+        `📤 Uploading image ${i + 1}/${images.length}, size=${
+          images[i]?.length || 0
+        } chars`
+      );
 
-    imagesLinks.push({
-      public_id: result.public_id,
-      url: result.secure_url,
-    });
+      const result = await cloudinary.v2.uploader.upload(images[i], {
+        folder: "products",
+      });
+
+      imagesLinks.push({
+        public_id: result.public_id,
+        url: result.secure_url,
+      });
+    } catch (err) {
+      console.error("Cloudinary upload failed:", err?.message || err);
+      return next(
+        new ErrorHandler(
+          `Image upload failed: ${err?.message || "unknown error"}`,
+          500
+        )
+      );
+    }
   }
 
   req.body.images = imagesLinks;
   req.body.user = req.user.id;
 
-  const product = await Product.create(req.body);
+  try {
+    const product = await Product.create(req.body);
 
-  res.status(201).json({
-    success: true,
-    product,
-  });
+    return res.status(201).json({
+      success: true,
+      product,
+    });
+  } catch (err) {
+    console.error("Product creation failed:", err?.message || err);
+    return next(
+      new ErrorHandler(err.message || "Failed to create product", 500)
+    );
+  }
 });
 
 // Get All Products with Filters

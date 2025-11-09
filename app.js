@@ -20,6 +20,7 @@ const allowedOrigins = [
   "https://mz-aromas-kromaapps.netlify.app",
   "https://mz-aromas-frontend.vercel.app",
   "http://localhost:5173",
+  "http://localhost:5174",
   "http://localhost:3000",
 ];
 
@@ -28,11 +29,25 @@ const corsOptions = {
     // Allow requests with no origin (like mobile apps, Postman, curl)
     if (!origin) return callback(null, true);
 
+    // Allow explicit allowed origins
     if (allowedOrigins.indexOf(origin) !== -1) {
-      callback(null, true);
-    } else {
-      callback(new Error("Not allowed by CORS"));
+      return callback(null, true);
     }
+
+    // Allow any localhost / 127.0.0.1 origin during development (different ports)
+    try {
+      const url = new URL(origin);
+      if (
+        (url.hostname === "localhost" || url.hostname === "127.0.0.1") &&
+        process.env.NODE_ENV !== "PRODUCTION"
+      ) {
+        return callback(null, true);
+      }
+    } catch (err) {
+      // ignore parse errors
+    }
+
+    callback(new Error("Not allowed by CORS"));
   },
   credentials: true, // Important: Allow cookies and authentication headers
   methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"],
@@ -59,10 +74,16 @@ app.options("/", cors(corsOptions));
 
 // ----------------------------------------------------
 // 🧩 Middleware Configuration
-app.use(express.json({ limit: "50mb" }));
+// Increase body limits to handle base64 images during development
+app.use(express.json({ limit: "100mb" }));
 app.use(cookieParser());
-app.use(bodyParser.urlencoded({ extended: true, limit: "50mb" }));
-app.use(fileUpload());
+app.use(bodyParser.urlencoded({ extended: true, limit: "100mb" }));
+app.use(
+  fileUpload({
+    limits: { fileSize: 100 * 1024 * 1024 }, // 100MB
+    abortOnLimit: true,
+  })
+);
 
 // ----------------------------------------------------
 // 🔧 Additional Security Headers
