@@ -52,7 +52,7 @@ exports.getSingleOrder = catchAsyncErrors(async (req, res, next) => {
   });
 });
 
-// get logged in user  Orders
+// get logged in user Orders
 exports.myOrders = catchAsyncErrors(async (req, res, next) => {
   const orders = await Order.find({ user: req.user._id });
 
@@ -64,7 +64,7 @@ exports.myOrders = catchAsyncErrors(async (req, res, next) => {
 
 // get all Orders -- Admin
 exports.getAllOrders = catchAsyncErrors(async (req, res, next) => {
-  const orders = await Order.find();
+  const orders = await Order.find().populate("user", "name email");
 
   let totalAmount = 0;
 
@@ -78,6 +78,7 @@ exports.getAllOrders = catchAsyncErrors(async (req, res, next) => {
     orders,
   });
 });
+
 
 // update Order Status -- Admin
 exports.updateOrder = catchAsyncErrors(async (req, res, next) => {
@@ -96,6 +97,7 @@ exports.updateOrder = catchAsyncErrors(async (req, res, next) => {
       await updateStock(o.product, o.quantity);
     });
   }
+
   order.orderStatus = req.body.status;
 
   if (req.body.status === "Delivered") {
@@ -103,6 +105,7 @@ exports.updateOrder = catchAsyncErrors(async (req, res, next) => {
   }
 
   await order.save({ validateBeforeSave: false });
+
   res.status(200).json({
     success: true,
   });
@@ -130,3 +133,26 @@ exports.deleteOrder = catchAsyncErrors(async (req, res, next) => {
     success: true,
   });
 });
+
+// ⭐ NEW: Update Tracking ID (Admin)
+exports.updateTrackingId = catchAsyncErrors(async (req, res, next) => {
+  const { courierName, trackingId } = req.body;
+
+  const order = await Order.findById(req.params.id);
+
+  if (!order) {
+    return next(new ErrorHander("Order not found with this Id", 404));
+  }
+
+  order.courierName = courierName || "";
+  order.trackingId = trackingId || "";
+
+  await order.save({ validateBeforeSave: false });
+
+  res.status(200).json({
+    success: true,
+    message: "Tracking details updated",
+    order,
+  });
+});
+

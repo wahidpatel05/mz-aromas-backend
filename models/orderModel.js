@@ -30,6 +30,7 @@ const orderSchema = new mongoose.Schema({
       required: true,
     },
   },
+
   orderItems: [
     {
       name: {
@@ -59,11 +60,13 @@ const orderSchema = new mongoose.Schema({
       },
     },
   ],
+
   user: {
     type: mongoose.Schema.ObjectId,
     ref: "User",
     required: true,
   },
+
   paymentInfo: {
     id: {
       type: String,
@@ -80,40 +83,59 @@ const orderSchema = new mongoose.Schema({
       default: "Razorpay",
     },
   },
+
   paidAt: {
     type: Date,
   },
+
   itemsPrice: {
     type: Number,
     required: true,
     default: 0,
   },
+
   taxPrice: {
     type: Number,
     required: true,
     default: 0,
   },
+
   shippingPrice: {
     type: Number,
     required: true,
     default: 0,
   },
+
   totalPrice: {
     type: Number,
     required: true,
     default: 0,
   },
+
   orderStatus: {
     type: String,
     required: true,
     default: "Processing",
     enum: ["Processing", "Shipped", "Delivered", "Cancelled"],
   },
+
   orderNotes: {
     type: String,
     maxlength: [500, "Order notes cannot exceed 500 characters"],
   },
+  courierName: {
+  type: String,
+  default: "",
+  },  
+
+  // ✅ ADDED FIELD (Only this part)
+  trackingId: {
+    type: String,
+    default: null,
+  },
+
   deliveredAt: Date,
+
   createdAt: {
     type: Date,
     default: Date.now,

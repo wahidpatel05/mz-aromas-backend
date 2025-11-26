@@ -8,7 +8,9 @@ const {
   getAllOrders,
   updateOrder,
   deleteOrder,
+  updateTrackingId, // ✅ added
 } = require("../controllers/orderController");
+
 const router = express.Router();
 
 const { isAuthenticatedUser, authorizeRoles } = require("../middleware/auth");
@@ -27,5 +29,10 @@ router
   .route("/admin/order/:id")
   .put(isAuthenticatedUser, authorizeRoles("admin"), updateOrder)
   .delete(isAuthenticatedUser, authorizeRoles("admin"), deleteOrder);
+
+// ⭐ NEW ROUTE → Update Tracking ID
+router
+  .route("/admin/order/:id/tracking")
+  .put(isAuthenticatedUser, authorizeRoles("admin"), updateTrackingId);
 
 module.exports = router;
